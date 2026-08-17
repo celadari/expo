@@ -60,6 +60,24 @@ for (const outputMode of outputModes) {
       expect(JSON.parse(loaderDataContent!)).toEqual({ params: { postId: 'static-post-1' } });
     });
 
+    test('loads grouped loader data on client-side navigation', async ({ page }) => {
+      const loaderRequests: string[] = [];
+      page.on('request', (request) => {
+        if (request.url().includes('/_expo/loaders/')) {
+          loaderRequests.push(request.url());
+        }
+      });
+
+      await page.goto(expoStart.url.href);
+      await page.getByText('Go to Grouped Index').click();
+      await expect(page.locator('[data-testid="loader-result"]')).toHaveText(
+        JSON.stringify({ data: 'grouped-index' }, null, 2)
+      );
+      expect(loaderRequests).toContainEqual(
+        expect.stringContaining('/_expo/loaders/(group)/index')
+      );
+    });
+
     test('defaults headerless loaders to no-store without replacing declared headers', async ({
       request,
     }) => {
